@@ -270,11 +270,11 @@ class FineTunedBiEncoderModel(DenseRetrievalModel):
         q_texts = [p[0] for p in batch]
         p_texts = [p[1] for p in batch]
 
-        q_features = self.model.tokenize(q_texts)
-        p_features = self.model.tokenize(p_texts)
-        q_features = {k: v.to(self.device) for k, v in q_features.items()}
-        p_features = {k: v.to(self.device) for k, v in p_features.items()}
-
+        q_features = self.model.tokenizer(q_texts, padding=True, truncation=True, max_length=self.max_seq_length, return_tensors="pt")
+        p_features = self.model.tokenizer(p_texts, padding=True, truncation=True, max_length=self.max_seq_length, return_tensors="pt")
+        q_features = {k: v.to(self.device) for k, v in q_features.items() if isinstance(v, torch.Tensor)}
+        p_features = {k: v.to(self.device) for k, v in p_features.items() if isinstance(v, torch.Tensor)}
+    
         optimizer.zero_grad()
         q_emb = F.normalize(
             self.model(q_features)["sentence_embedding"], p=2, dim=1
